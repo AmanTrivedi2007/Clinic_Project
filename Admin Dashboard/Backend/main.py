@@ -80,7 +80,8 @@ class ClinicRegistration(BaseModel):
 
         return self
 
-
+class ClinicStatusUpdate(BaseModel):
+    is_enabled: bool
 # --------------------------------------------------
 # 3. Register clinic endpoint
 # --------------------------------------------------
@@ -230,9 +231,48 @@ def database_status():
     return result
 
 
-# --------------------------------------------------
-# 5. Root endpoint
-# --------------------------------------------------
+@app.patch("/admin/clinics/{clinic_id}/status")
+def update_clinic_status(
+    clinic_id: str,
+    request: ClinicStatusUpdate
+):
+    try:
+        # Update the clinic status in Supabase
+        result = (
+            supabase.table("clinic")
+            .update({"is_enabled": request.is_enabled})
+            .eq("id", clinic_id)
+            .select("id, clinic_name, is_enabled")
+            .execute()
+        )
+
+        # Check whether the clinic exists
+        if not result.data:
+            raise HTTPException(
+                status_code=404,
+                detail="Clinic not found"
+            )
+
+        clinic = result.data[0]
+
+        return {
+            "message": (
+                "Clinic enabled successfully"
+                if clinic["is_enabled"]
+                else "Clinic disabled successfully"
+            ),
+            "clinic": clinic
+        }
+
+    except HTTPException:
+        raise
+
+    except Exception as error:
+        print("Clinic status update error:", error)
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to update clinic status"
+        )
 
 @app.get("/")
 def home():

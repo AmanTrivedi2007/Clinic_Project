@@ -1,0 +1,7 @@
+fastapi[standard]
+pydantic[email]
+supabase
+python-dotenv
+pwdlib[argon2]
+PyJWT
+pymongo
